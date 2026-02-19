@@ -1,0 +1,121 @@
+/* ═══════════════════════════════════════════════════════════
+   VulnShop SQLi Lab — site.css
+   ═══════════════════════════════════════════════════════════ */
+
+/* Disclaimer banner */
+.disclaimer-banner {
+    background: linear-gradient(90deg, #7b0000, #c0392b, #7b0000);
+    color: #fff;
+    text-align: center;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    border-bottom: 2px solid #ff4444;
+}
+
+/* Mode badges */
+.badge-vuln  { background-color: #dc3545; color: #fff; }
+.badge-secure { background-color: #198754; color: #fff; }
+
+/* Mode toggle tabs */
+.mode-tabs .nav-link.active[data-mode="vuln"]   { background:#dc3545; border-color:#dc3545; color:#fff; }
+.mode-tabs .nav-link.active[data-mode="secure"] { background:#198754; border-color:#198754; color:#fff; }
+
+/* SQL query display panels */
+.sql-panel {
+    background: #1a1a2e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.88rem;
+    color: #e0e0e0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.sql-panel .keyword  { color: #c792ea; font-weight: bold; }
+.sql-panel .string   { color: #c3e88d; }
+.sql-panel .inject   { color: #ff5370; text-decoration: underline; font-weight: bold; }
+
+/* Vulnerability type badge */
+.vuln-type-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+}
+.vuln-type-badge.classic    { background: #6610f2; color: #fff; }
+.vuln-type-badge.union      { background: #0d6efd; color: #fff; }
+.vuln-type-badge.auth-bypass{ background: #dc3545; color: #fff; }
+.vuln-type-badge.blind-bool { background: #fd7e14; color: #fff; }
+.vuln-type-badge.time-based { background: #6c757d; color: #fff; }
+.vuln-type-badge.stacked    { background: #198754; color: #fff; }
+
+/* Result cards */
+.result-card {
+    transition: transform 0.15s;
+    cursor: default;
+}
+.result-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+
+/* Code collapsible panels */
+.accordion-button:not(.collapsed) { background-color: #1a1a2e; color: #e0e0e0; }
+.accordion-button                 { background-color: #2d2d44; color: #ccc; }
+.accordion-item                   { background: #1a1a2e; border-color: #444; }
+
+/* Cheatsheet table */
+.cheatsheet-table th { background: #343a40; color: #fff; }
+.difficulty-easy   { color: #198754; font-weight: bold; }
+.difficulty-medium { color: #fd7e14; font-weight: bold; }
+.difficulty-hard   { color: #dc3545; font-weight: bold; }
+
+/* Log viewer */
+.log-entry {
+    font-family: monospace;
+    font-size: 0.82rem;
+    border-bottom: 1px solid #333;
+    padding: 6px 0;
+}
+.log-entry .log-method { font-weight: bold; color: #0dcaf0; min-width: 60px; display: inline-block; }
+.log-entry .log-path   { color: #ffc107; }
+.log-entry .log-qs     { color: #dc3545; }
+.log-entry .log-body   { color: #6c757d; }
+.log-entry .log-sql    { color: #f8d7da; font-style: italic; }
+
+/* Learn page */
+.learn-card { border-left: 4px solid #0d6efd; }
+.learn-card.danger { border-left-color: #dc3545; }
+.learn-card.warning { border-left-color: #ffc107; }
+
+/* Payload highlight on hover */
+.payload-code {
+    background: #1a1a2e;
+    color: #ff5370;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.88em;
+    cursor: pointer;
+    border: 1px solid #555;
+    display: inline-block;
+}
+.payload-code:hover { background: #2d0000; border-color: #ff5370; }
+
+/* Navbar active */
+.navbar-dark .navbar-nav .nav-link:focus,
+.navbar-dark .navbar-nav .nav-link:hover { color: #ffc107; }
+
+/* Flag cards */
+.flag-card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; }
+.flag-value { font-family: monospace; color: #56d364; letter-spacing: 2px; }

@@ -1,0 +1,321 @@
+@page
+@model LearnModel
+@{
+    ViewData["Title"] = "SQLi Theory — Learn";
+}
+
+<h2><i class="bi bi-mortarboard text-info"></i> SQL Injection — Theory &amp; Types</h2>
+<p class="text-muted">A structured guide to understanding each SQLi type demonstrated in this lab.</p>
+
+<!-- ═══ 1. WHAT IS SQLi ═══════════════════════════════════════════════════ -->
+<div class="card bg-dark border-info learn-card mb-4">
+    <div class="card-header text-info fw-bold fs-5">
+        <i class="bi bi-question-circle"></i> What is SQL Injection?
+    </div>
+    <div class="card-body">
+        <p>
+            SQL Injection (SQLi) occurs when user-controlled input is incorporated into a SQL query without proper
+            sanitisation or parameterization. The attacker can alter the query's logic, bypass authentication,
+            extract data, or execute OS commands.
+        </p>
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-danger">❌ Vulnerable Code Pattern</h6>
+                <pre class="sql-panel small">// C# — NEVER do this:
+var sql = "SELECT * FROM Users " +
+          "WHERE Username='" + username + "'" +
+          " AND Password='" + password + "'";
+// Input: username = admin'--
+// Becomes: ... WHERE Username='admin'--' AND Password='...'
+// The -- comments out the password check!</pre>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-success">✅ Secure Code Pattern</h6>
+                <pre class="sql-panel small">// C# — Parameterized query:
+var cmd = new SqlCommand(
+    "SELECT * FROM Users WHERE Username=@@u AND Password=@@p",
+    conn);
+cmd.Parameters.AddWithValue("@@u", username);
+cmd.Parameters.AddWithValue("@@p", password);
+// Input is treated as DATA, not SQL code</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 2. CLASSIC IN-BAND ══════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge classic me-2">Classic In-Band</span> Classic SQL Injection</span>
+        <a href="/search?q=%27+OR+%271%27%3D%271&mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> The attacker injects SQL into a parameter and the results are returned directly in the HTTP response.</p>
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-light">Common techniques</h6>
+                <ul class="text-muted">
+                    <li><strong>Tautology:</strong> <code>' OR 1=1--</code> — makes WHERE clause always true</li>
+                    <li><strong>Comment:</strong> Use <code>--</code> (MSSQL) or <code>#</code> (MySQL) to comment out rest of query</li>
+                    <li><strong>String termination:</strong> Close the string with <code>'</code> first</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-light">Vulnerable SQL (Search)</h6>
+                <pre class="sql-panel small">SELECT * FROM Products
+WHERE Name LIKE '%[INPUT]%'
+-- Input: ' OR '1'='1
+-- Result: WHERE Name LIKE '%' OR '1'='1%'
+-- Returns ALL products</pre>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Use parameterized queries or prepared statements. Never concatenate user input into SQL strings.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 3. UNION-BASED ═══════════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge union me-2">UNION-based</span> UNION-based SQL Injection</span>
+        <a href="/product?id=0+UNION+SELECT+1%2C%40%40version%2C3%2C4%2C5%2C6%2C7--&mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> Appends a <code>UNION SELECT</code> to the original query to extract data from other tables. Requires knowing the number of columns and compatible data types.</p>
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-light">Steps</h6>
+                <ol class="text-muted small">
+                    <li>Determine number of columns: <code>ORDER BY N--</code> until error</li>
+                    <li>Find which columns are displayed: <code>UNION SELECT 1,2,3,...--</code></li>
+                    <li>Inject data extraction queries into displayed columns</li>
+                    <li>Use <code>information_schema</code> to enumerate tables/columns</li>
+                </ol>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-light">Example</h6>
+                <pre class="sql-panel small">-- Original:
+SELECT Id,Name,Description,Price,Stock,CatId,Img
+FROM Products WHERE Id = [INPUT]
+
+-- UNION injection:
+id = 0 UNION SELECT 1,Username,Password,Role,5,6,7 FROM Users--
+
+-- Becomes:
+SELECT ... FROM Products WHERE Id=0
+UNION
+SELECT 1,Username,Password,Role,5,6,7 FROM Users--</pre>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Strongly type integer parameters (<code>int.Parse()</code>). Use parameterized queries. The type cast alone would prevent this attack entirely.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 4. AUTH BYPASS ══════════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card danger mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge auth-bypass me-2">Auth Bypass</span> Authentication Bypass</span>
+        <a href="/login?mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> Inject into a login form to bypass password checks. Usually by commenting out the password condition or making the WHERE clause always true.</p>
+        <div class="row">
+            <div class="col-md-6">
+                <pre class="sql-panel small">-- Vulnerable login query:
+SELECT * FROM Users
+WHERE Username='[INPUT]' AND Password='[INPUT]'
+
+-- Payload: username = admin'--
+-- Result:
+SELECT * FROM Users
+WHERE Username='admin'--' AND Password='...'
+--          ^^^ everything after -- is ignored!
+-- Logs in as admin with ANY password</pre>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-light">Why it works</h6>
+                <ul class="text-muted small">
+                    <li><code>--</code> is a SQL comment in MSSQL — truncates the rest of the query</li>
+                    <li>The password check never executes</li>
+                    <li>The query succeeds if a user named 'admin' exists</li>
+                    <li><code>' OR '1'='1'--</code> returns the FIRST user regardless of username</li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Parameterized queries / stored procedures. Additionally: bcrypt password hashing, account lockout, MFA.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 5. BLIND BOOLEAN ════════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card warning mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge blind-bool me-2">Boolean Blind</span> Boolean-based Blind SQLi</span>
+        <a href="/orders?user=admin%27+AND+1%3D1--&mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> No data is returned directly, but the application behaves differently based on whether the injected condition is TRUE or FALSE. Attackers use this binary oracle to extract data bit by bit.</p>
+        <div class="row">
+            <div class="col-md-7">
+                <h6 class="text-light">Extraction algorithm</h6>
+                <pre class="sql-panel small">-- Is the first char of admin's password 'a'?
+admin' AND SUBSTRING(
+  (SELECT password FROM Users WHERE username='admin'),
+  1, 1) = 'a'--
+
+-- If TRUE  → orders shown → yes, it's 'a'
+-- If FALSE → no orders   → try next char
+
+-- Repeat for each character position
+-- Automate with sqlmap or a custom script</pre>
+            </div>
+            <div class="col-md-5">
+                <h6 class="text-light">Key MSSQL functions</h6>
+                <ul class="text-muted small">
+                    <li><code>SUBSTRING(str, pos, len)</code></li>
+                    <li><code>LEN(str)</code></li>
+                    <li><code>ASCII(char)</code></li>
+                    <li><code>CHAR(num)</code></li>
+                    <li><code>CAST(x AS NVARCHAR)</code></li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Parameterized queries. Error handling that doesn't leak conditional behaviour. Consistent response regardless of query outcome.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 6. TIME-BASED BLIND ════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge time-based me-2">Time-based Blind</span> Time-based Blind SQLi</span>
+        <a href="/profile?username=admin%27%3B+WAITFOR+DELAY+%270%3A0%3A3%27--&mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo (3s delay)</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> No visible difference in output. Instead, the attacker causes the database to pause for a measurable amount of time based on a conditional expression. If the condition is TRUE, the delay happens; if FALSE, the response is immediate.</p>
+        <div class="row">
+            <div class="col-md-7">
+                <pre class="sql-panel small">-- MSSQL specific: WAITFOR DELAY 'HH:MM:SS'
+-- Unconditional delay:
+'; WAITFOR DELAY '0:0:5'--
+
+-- Conditional delay (extract data):
+'; IF (SELECT SUBSTRING(password,1,1)
+       FROM Users WHERE username='admin') = 'a'
+  WAITFOR DELAY '0:0:3'--
+
+-- Measure HTTP response time:
+-- > 3000ms → condition TRUE → char is 'a'
+-- < 100ms  → condition FALSE → try next char</pre>
+            </div>
+            <div class="col-md-5">
+                <h6 class="text-light">When to use</h6>
+                <ul class="text-muted small">
+                    <li>No visual output difference</li>
+                    <li>Error messages suppressed</li>
+                    <li>Useful when boolean injection is also blocked</li>
+                    <li>Works even when UNION is impossible</li>
+                </ul>
+                <h6 class="text-light mt-2">DBMS equivalents</h6>
+                <ul class="text-muted small">
+                    <li>MSSQL: <code>WAITFOR DELAY '0:0:5'</code></li>
+                    <li>MySQL: <code>SLEEP(5)</code></li>
+                    <li>PostgreSQL: <code>pg_sleep(5)</code></li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Parameterized queries. Set appropriate SQL command timeouts. Monitor for unusual slow queries in DB logs.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 7. STACKED QUERIES ══════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary learn-card danger mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <span class="text-light fw-bold fs-5"><span class="vuln-type-badge stacked me-2">Stacked Queries</span> Stacked Queries / Out-of-Band</span>
+        <a href="/admin/users?role=user&mode=vuln" class="btn btn-outline-danger btn-sm">Live Demo</a>
+    </div>
+    <div class="card-body">
+        <p><strong>How it works:</strong> In databases that support multiple statements per query (like MSSQL), attackers can inject a semicolon <code>;</code> to "stack" additional SQL statements — including <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>DROP</code>, or even OS commands via <code>xp_cmdshell</code>.</p>
+        <div class="row">
+            <div class="col-md-7">
+                <pre class="sql-panel small">-- Original: SELECT * FROM Users WHERE Role='[INPUT]'
+
+-- Stacked INSERT:
+user'; INSERT INTO Users(Username,Password,Email,Role)
+VALUES('hacker','123','h@x.com','admin')--
+
+-- Stacked privilege escalation:
+user'; UPDATE Users SET Role='admin' WHERE Username='jsmith'--
+
+-- Enable OS commands (if SA):
+user'; EXEC sp_configure 'xp_cmdshell',1;
+RECONFIGURE;
+EXEC xp_cmdshell 'whoami'--</pre>
+            </div>
+            <div class="col-md-5">
+                <h6 class="text-light">Impact</h6>
+                <ul class="text-muted small">
+                    <li>Create/modify/delete users</li>
+                    <li>Drop tables (destructive)</li>
+                    <li>OS command execution</li>
+                    <li>Read/write files</li>
+                    <li>Out-of-band data exfiltration via DNS</li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-dark mt-2 mb-0">
+            <strong>Defence:</strong> Parameterized queries. Whitelist input validation. Least-privilege DB accounts (don't use SA). Disable <code>xp_cmdshell</code> and other extended procedures.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ 8. QUICK REFERENCE ══════════════════════════════════════════════ -->
+<div class="card bg-dark border-secondary mb-4">
+    <div class="card-header text-light fw-bold fs-5">
+        <i class="bi bi-table"></i> MSSQL-Specific Quick Reference
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <h6 class="text-info">Comments</h6>
+                <ul class="text-muted small font-monospace">
+                    <li><code>--</code> Line comment</li>
+                    <li><code>/*...*/</code> Block comment</li>
+                </ul>
+                <h6 class="text-info mt-2">String Concat</h6>
+                <ul class="text-muted small font-monospace">
+                    <li><code>'str'+'str'</code></li>
+                    <li><code>CONCAT('a','b')</code></li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-info">Schema Enumeration</h6>
+                <ul class="text-muted small font-monospace">
+                    <li><code>information_schema.tables</code></li>
+                    <li><code>information_schema.columns</code></li>
+                    <li><code>sys.tables</code></li>
+                    <li><code>sys.columns</code></li>
+                    <li><code>sys.sql_logins</code></li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-info">Useful Functions</h6>
+                <ul class="text-muted small font-monospace">
+                    <li><code>@@version</code></li>
+                    <li><code>@@servername</code></li>
+                    <li><code>DB_NAME()</code></li>
+                    <li><code>USER_NAME()</code></li>
+                    <li><code>SYSTEM_USER</code></li>
+                    <li><code>IS_SRVROLEMEMBER('sysadmin')</code></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

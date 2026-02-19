@@ -1,0 +1,74 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: vulnshop-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=VulnShop@2024!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'VulnShop@2024!' -Q 'SELECT 1' -C -N || exit 1"]
+      interval: 10s
+      retries: 10
+      timeout: 5s
+      start_period: 30s
+    networks:
+      - vulnshop-net
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: vulnshop-db-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./init.sql:/init.sql
+    command: >
+      /bin/bash -c "
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P 'VulnShop@2024!' -i /init.sql -C -N &&
+        echo '✅ Database initialized successfully'
+      "
+    networks:
+      - vulnshop-net
+    restart: "no"
+
+  webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vulnshop-webapp
+    ports:
+      - "9090:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=VulnShopDB;User Id=sa;Password=VulnShop@2024!;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - VULN_MODE=true
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    networks:
+      - vulnshop-net
+
+  adminer:
+    image: adminer:latest
+    container_name: vulnshop-adminer
+    ports:
+      - "9091:8080"
+    environment:
+      - ADMINER_DEFAULT_SERVER=sqlserver
+    depends_on:
+      - sqlserver
+    networks:
+      - vulnshop-net
+
+networks:
+  vulnshop-net:
+    driver: bridge
+
+volumes:
+  sqlserver_data:

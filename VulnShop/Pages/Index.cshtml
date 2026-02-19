@@ -1,0 +1,132 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="row align-items-center py-5">
+    <div class="col-md-7">
+        <h1 class="display-4 fw-bold">
+            <i class="bi bi-shop-window text-warning"></i> VulnShop
+        </h1>
+        <p class="lead text-muted">
+            A deliberately vulnerable e-commerce application for SQL Injection learning &amp; penetration testing practice.
+        </p>
+        <div class="alert alert-danger border-danger" role="alert">
+            <h5 class="alert-heading"><i class="bi bi-radioactive"></i> WARNING: Intentionally Vulnerable</h5>
+            <p class="mb-1">This application contains <strong>real, exploitable SQL injection vulnerabilities</strong>.</p>
+            <p class="mb-0">Use only in <strong>isolated lab environments</strong>. Never expose publicly.</p>
+        </div>
+        <a href="/learn" class="btn btn-primary me-2">
+            <i class="bi bi-mortarboard"></i> Start Learning
+        </a>
+        <a href="/cheatsheet" class="btn btn-outline-warning me-2">
+            <i class="bi bi-card-list"></i> Payload Cheatsheet
+        </a>
+    </div>
+    <div class="col-md-5">
+        <div class="card bg-dark text-light border-warning">
+            <div class="card-header bg-warning text-dark fw-bold">
+                <i class="bi bi-list-check"></i> Vulnerability Inventory
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/search" class="text-decoration-none text-light">
+                        <i class="bi bi-search"></i> Product Search
+                    </a>
+                    <span class="badge bg-danger">Classic SQLi</span>
+                </li>
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/login" class="text-decoration-none text-light">
+                        <i class="bi bi-person-lock"></i> User Login
+                    </a>
+                    <span class="badge bg-danger">Auth Bypass</span>
+                </li>
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/product?id=1" class="text-decoration-none text-light">
+                        <i class="bi bi-box-seam"></i> Product Detail
+                    </a>
+                    <span class="badge bg-primary">UNION-based</span>
+                </li>
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/orders?user=admin" class="text-decoration-none text-light">
+                        <i class="bi bi-receipt"></i> Order History
+                    </a>
+                    <span class="badge bg-warning text-dark">Boolean Blind</span>
+                </li>
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/profile?username=admin" class="text-decoration-none text-light">
+                        <i class="bi bi-person-circle"></i> User Profile
+                    </a>
+                    <span class="badge bg-secondary">Time-based Blind</span>
+                </li>
+                <li class="list-group-item bg-dark text-light d-flex justify-content-between">
+                    <a href="/admin/users" class="text-decoration-none text-light">
+                        <i class="bi bi-people"></i> Admin Panel
+                    </a>
+                    <span class="badge bg-success">Stacked Queries</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <h3><i class="bi bi-tools"></i> Suggested Tools</h3>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">sqlmap</h5>
+                        <p class="card-text text-muted small">Automated SQL injection detection and exploitation</p>
+                        <code class="text-info small">sqlmap -u "http://localhost:8080/search?q=test" --dbs</code>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">Burp Suite</h5>
+                        <p class="card-text text-muted small">Intercept and modify HTTP requests manually</p>
+                        <code class="text-info small">Proxy → Intercept → Repeater</code>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-warning">Adminer</h5>
+                        <p class="card-text text-muted small">Database GUI for inspecting VulnShopDB directly</p>
+                        <a href="http://localhost:8081" class="text-info small" target="_blank">http://localhost:8081</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-dark border-info">
+            <div class="card-header text-info fw-bold">
+                <i class="bi bi-key-fill"></i> Default Credentials (intentionally weak)
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <table class="table table-dark table-sm mb-0">
+                            <thead><tr><th>Username</th><th>Password</th><th>Role</th></tr></thead>
+                            <tbody>
+                                <tr><td>admin</td><td>admin123</td><td><span class="badge bg-danger">admin</span></td></tr>
+                                <tr><td>jsmith</td><td>password</td><td><span class="badge bg-secondary">user</span></td></tr>
+                                <tr><td>alice</td><td>alice2024</td><td><span class="badge bg-secondary">user</span></td></tr>
+                                <tr><td>mallory</td><td>m@ll0ry_evil</td><td><span class="badge bg-secondary">user</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

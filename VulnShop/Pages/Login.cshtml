@@ -1,0 +1,155 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Login";
+}
+<!-- VULNERABILITY TYPE: Authentication Bypass via SQL Injection -->
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="vuln-type-badge auth-bypass">Auth Bypass SQLi</span>
+                <h2 class="mb-0"><i class="bi bi-person-lock"></i> Login</h2>
+            </div>
+            <div class="btn-group">
+                <a href="/login?mode=vuln"   class="btn @(Model.IsVulnMode ? "btn-danger" : "btn-outline-danger")">🔴 Vulnerable</a>
+                <a href="/login?mode=secure" class="btn @(!Model.IsVulnMode ? "btn-success" : "btn-outline-success")">🟢 Secure</a>
+            </div>
+        </div>
+
+        @if (Model.IsVulnMode)
+        {
+            <div class="alert alert-danger">
+                <strong><i class="bi bi-bug-fill"></i> VULNERABLE MODE</strong> — Username and password are concatenated into SQL.
+                <br>Try: Username = <span class="payload-code">admin'--</span> with any password.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-success">
+                <strong><i class="bi bi-shield-check"></i> SECURE MODE</strong> — Uses a parameterized stored procedure.
+            </div>
+        }
+
+        <!-- Result messages -->
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle-fill"></i>
+                @Html.Raw(Model.SuccessMessage)
+                @if (Model.LoggedInUser != null)
+                {
+                    <div class="mt-2 small">
+                        <strong>User details retrieved from DB:</strong><br>
+                        ID: @Model.LoggedInUser.Id |
+                        Username: @Model.LoggedInUser.Username |
+                        Email: @(Model.LoggedInUser.Email ?? "(none)") |
+                        Role: <span class="badge @(Model.LoggedInUser.Role == "admin" ? "bg-danger" : "bg-secondary")">@Model.LoggedInUser.Role</span>
+                    </div>
+                }
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                @if (Model.IsVulnMode)
+                {
+                    <span><strong>DB Error (intentionally exposed):</strong></span>
+                }
+                <pre class="mb-0 mt-1 text-danger small">@Model.ErrorMessage</pre>
+            </div>
+        }
+
+        <!-- Login form -->
+        <div class="card bg-dark border-secondary">
+            <div class="card-body p-4">
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Mode" value="@Model.Mode" />
+
+                    <div class="mb-3">
+                        <label class="form-label text-light">Username</label>
+                        <input type="text" name="Username" class="form-control bg-dark text-light border-secondary"
+                               value="@Model.Username" placeholder="e.g. admin'--" autocomplete="off" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-light">Password</label>
+                        <input type="password" name="Password" class="form-control bg-dark text-light border-secondary"
+                               placeholder="any value works with bypass payload" />
+                    </div>
+                    <button type="submit" class="btn @(Model.IsVulnMode ? "btn-danger" : "btn-success") w-100 fw-bold">
+                        <i class="bi bi-box-arrow-in-right"></i> Log In
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- SQL query panel -->
+        @if (!string.IsNullOrEmpty(Model.LastSql))
+        {
+            <div class="accordion mt-3" id="sqlAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#sqlCollapse">
+                            <i class="bi bi-database-gear me-2"></i>
+                            Executed SQL Query
+                            @if (Model.IsVulnMode)
+                            { <span class="badge bg-danger ms-2">INJECTABLE</span> }
+                            else
+                            { <span class="badge bg-success ms-2">SAFE</span> }
+                        </button>
+                    </h2>
+                    <div id="sqlCollapse" class="accordion-collapse collapse show">
+                        <div class="accordion-body p-0">
+                            <pre class="sql-panel sql-display mb-0"><code class="language-sql">@Model.LastSql</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Exploitation guide -->
+        <div class="card bg-dark border-warning mt-4">
+            <div class="card-header text-warning fw-bold">
+                <i class="bi bi-terminal"></i> Auth Bypass Payloads
+            </div>
+            <div class="card-body">
+                <table class="table table-dark table-sm">
+                    <thead><tr><th>Username</th><th>Password</th><th>Effect</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="payload-code">admin'--</span></td>
+                            <td><span class="text-muted">anything</span></td>
+                            <td class="text-muted small">Comments out password check, logs in as admin</td>
+                        </tr>
+                        <tr>
+                            <td><span class="payload-code">' OR '1'='1'--</span></td>
+                            <td><span class="text-muted">anything</span></td>
+                            <td class="text-muted small">Always-true condition, logs in as first user</td>
+                        </tr>
+                        <tr>
+                            <td><span class="payload-code">' OR 1=1--</span></td>
+                            <td><span class="text-muted">anything</span></td>
+                            <td class="text-muted small">Same as above</td>
+                        </tr>
+                        <tr>
+                            <td><span class="payload-code">jsmith'--</span></td>
+                            <td><span class="text-muted">anything</span></td>
+                            <td class="text-muted small">Bypass to log in as any known user</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <pre class="sql-panel small mt-2">sqlmap -u "http://localhost:8080/login" \
+  --data="Username=admin&Password=x&Mode=vuln" \
+  --dbms=mssql \
+  --forms \
+  --level=3 --risk=2</pre>
+            </div>
+        </div>
+
+    </div>
+</div>
